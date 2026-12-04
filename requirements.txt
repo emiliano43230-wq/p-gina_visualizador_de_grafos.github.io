@@ -1,0 +1,3 @@
+# Dependencias para generar los diagramas (scripts/generar_diagramas.py).
+# El sitio en sí no ejecuta Python al renderizar: los bloques de código se muestran, no se ejecutan.
+matplotlib>=3.8,<4

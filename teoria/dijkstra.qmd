@@ -1,0 +1,84 @@
+---
+title: "Algoritmo de Dijkstra"
+subtitle: "Rutas más cortas con etiquetas temporales y permanentes"
+description: "Teoría del algoritmo de Dijkstra, un ejemplo paso a paso y su implementación en backend.py."
+---
+
+## El problema
+
+Dada una gráfica con pesos $w(e) \ge 0$ y un vértice origen $s$, se busca la distancia mínima de $s$ a los demás vértices y un camino que la logre. En el proyecto, $s$ y el destino $t$ se eligen con dos clics o al azar con la tecla `R`.
+
+## La idea: etiquetas temporales y permanentes
+
+Cada vértice recibe una etiqueta con la mejor distancia conocida desde $s$. Las etiquetas son **temporales** mientras puedan mejorar y se vuelven **permanentes** cuando ya son definitivas.
+
+1. Fijar $d(s) = 0$ como permanente.
+2. Para el vértice $u$ recién fijado y cada vecino $v$ no permanente, calcular $d(u) + w(u,v)$. Si mejora la etiqueta temporal de $v$, actualizarla y recordar a $u$ como **predecesor** de $v$.
+3. Entre todas las etiquetas temporales, volver permanente la menor.
+4. Repetir desde el paso 2 hasta fijar todos los vértices.
+
+La ruta hacia $t$ se reconstruye al revés: se parte de $t$ y se sigue la cadena de predecesores hasta llegar a $s$.
+
+**¿Por qué funciona?** Cuando un vértice se vuelve permanente, su etiqueta es la mínima entre todas las temporales. Cualquier otro camino hacia él tendría que pasar por un vértice temporal, cuya etiqueta ya es mayor o igual, y como los pesos no son negativos no puede volverse más barato después.
+
+![Cuatro momentos del algoritmo sobre una gráfica de siete vértices. Los números bajo cada vértice son sus etiquetas.](../img/dijkstra_pasos.png){#fig-dijkstra-pasos fig-alt="Cuatro paneles con la evolución de las etiquetas de Dijkstra: vértices permanentes en azul, temporales en naranja y no alcanzados con infinito."}
+
+En el tercer panel ocurre una **relajación**: al fijarse el vértice 5, la etiqueta temporal del 7 baja de 816.6 (camino por el 4) a 807.7 (camino por el 5).
+
+![Resultado final: la ruta más corta de 1 a 7 en azul grueso, con los pesos de las aristas.](../img/dijkstra_ruta.png){#fig-dijkstra-ruta fig-alt="La gráfica con la ruta 1, 3, 5, 7 resaltada y la longitud total de 807.7 píxeles."}
+
+::: {.callout-warning}
+## Dijkstra requiere pesos no negativos
+Con una arista negativa, un vértice ya fijado podría mejorar después y el algoritmo no lo revisaría. Aquí no hay problema, pues los pesos son distancias euclidianas.
+:::
+
+## La implementación del proyecto
+
+El núcleo está en `dijkstra_algorithm`. Los diccionarios `temporal_values` y `permanent_values` son las dos clases de etiquetas, y `previous_node` guarda los predecesores:
+
+```{.python filename="codigo/backend.py · dijkstra_algorithm (extracto, sin print ni comentarios)"}
+    while len(permanent_values) < len(vertices):
+        adyacent = get_adyacent_edges(start)
+        new_temp_values = closest_vertices(start, adyacent,weights_dic, permanent_values)
+        for vertex_data in new_temp_values:
+            vertex = vertex_data[0]
+            vertex_weight = vertex_data[1]
+            if vertex in permanent_values:
+                continue
+            if vertex in temporal_values:
+                if temporal_values[vertex]> vertex_weight:
+                    temporal_values[vertex] = vertex_weight
+                    previous_node[vertex] = start
+            else:
+                temporal_values[vertex] = vertex_weight
+                previous_node[vertex] = start
+        closest = closest_from_temporal(temporal_values)
+        permanent_values[closest[0]] = closest[1]
+        del temporal_values[closest[0]]
+        start = closest[0]
+```
+
+::: {.callout-note}
+## Dos detalles
+El bucle termina cuando **todos** los vértices son permanentes, no cuando se fija el destino. Y la ruta se devuelve como lista de aristas `(vértice, predecesor)`, del destino al origen.
+:::
+
+## Complejidades
+
+| Variante | Complejidad |
+|---|---|
+| Arreglo o lista para buscar el mínimo | $O(V^2)$ |
+| Montículo binario | $O((V+E)\log V)$ |
+| Montículo de Fibonacci | $O(E + V\log V)$ |
+| **Este proyecto** (estimación) | $O(V\cdot E + V^2\log V)$ |
+
+: Dijkstra en teoría y en el proyecto. En el código hay $V-1$ iteraciones; cada una recorre todas las aristas en `get_adyacent_edges` ($O(E)$) y ordena las etiquetas temporales en `closest_from_temporal` ($O(V\log V)$). {#tbl-dijkstra}
+
+## Relación con el código
+
+- Pesos de las aristas: [`calculate_edges_weight`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L61-L89).
+- Vecinos de un vértice: [`get_adyacent_edges`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L103-L123).
+- Etiquetas temporales de los vecinos: [`closest_vertices`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L125-L170).
+- Elegir el mínimo temporal: [`closest_from_temporal`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L172-L195).
+- Algoritmo completo: [`dijkstra_algorithm`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L197-L321); bucle principal en la [línea 228](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L228) y reconstrucción de la ruta desde la [línea 303](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L303).
+- Uso desde la interfaz: [tecla `R` y selección con clics en `main.py`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L384-L440).

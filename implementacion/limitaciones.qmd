@@ -1,0 +1,65 @@
+---
+title: "Notas técnicas y errores conocidos"
+subtitle: "Comportamientos del código que conviene conocer (sin modificarlo)"
+description: "Casos límite verificados de backend.py y observaciones sobre main.py."
+---
+
+Estas notas documentan el código **tal como está**. Los resultados de `backend.py` se obtuvieron ejecutándolo con `scripts/verificar_limitaciones.py`; las observaciones sobre `main.py` salen de leer el código, porque ese archivo necesita una ventana de Pygame.
+
+## ¿Se pueden provocar desde la interfaz?
+
+En general no. `main.py` conecta cada vértice nuevo con el vértice actual, así que la gráfica dibujada **siempre es conexa**. Además, el modo de ruta no permite elegir dos veces el mismo vértice y la selección aleatoria usa `random.sample`, que no repite. Los casos siguientes aparecen al llamar al backend directamente, por ejemplo desde pruebas, o si la interfaz cambia.
+
+## Dijkstra con una gráfica disconexa
+
+El bucle principal de `dijkstra_algorithm` espera volver permanentes **todos** los vértices. Si alguno es inalcanzable, la lista de etiquetas temporales se vacía antes de tiempo y `closest_from_temporal` falla al leer `values[0]`.
+
+![Con dos componentes, el algoritmo falla aunque el destino pertenezca a la componente del origen.](../img/grafo_disconexo.png){#fig-disconexo fig-alt="Gráfica con las componentes 1-2 y 3-4 y las dos llamadas a Dijkstra que terminan en IndexError."}
+
+```{.python filename="Reproducción con la API del proyecto"}
+import backend
+
+backend.add_vertex(1, (0, 0));     backend.add_vertex(2, (10, 0))
+backend.add_vertex(3, (100, 100)); backend.add_vertex(4, (110, 100))
+backend.add_edge((1, 2));          backend.add_edge((3, 4))
+
+backend.dijkstra_algorithm(1, 3)   # IndexError: list index out of range
+```
+
+::: {.callout-warning}
+## El error real es `IndexError`, no `KeyError`
+Se esperaba un `KeyError` al reconstruir la ruta con `previous_node[latest]`, pero con un destino inalcanzable el programa nunca llega ahí: se detiene antes, con `IndexError`. El `KeyError` solo aparece cuando **origen y destino son el mismo vértice**, porque el origen no tiene predecesor.
+:::
+
+## Resultados verificados
+
+| Caso | Resultado |
+|---|---|
+| Dijkstra, destino inalcanzable | `IndexError` |
+| Dijkstra, destino alcanzable pero hay otra componente | `IndexError` |
+| Dijkstra con origen igual a destino | `KeyError: 1` |
+| Dijkstra con un vértice aislado | `IndexError` |
+| Dos triángulos disjuntos: `is_eulerian()` | Devuelve 1 y el recorrido es `[]` |
+| `add_edge((1, 1))` | Acepta el bucle |
+| `is_connected` con una cadena de 1500 vértices | `RecursionError` |
+
+: Salida de `scripts/verificar_limitaciones.py` con Python 3.13. {#tbl-limitaciones}
+
+## Observaciones sobre `main.py`
+
+- **El recorrido euleriano no persiste.** `dibujar_camino_euleriano` pinta sobre la pantalla, pero la lista `eulerian_lines`, que el bucle sí dibuja, nunca recibe aristas. Al terminar la animación, el siguiente `screen.fill(WHITE)` borraría el recorrido.
+- **`break` en lugar de `continue`.** Al conectar con un vértice existente, el `break` abandona los demás eventos del cuadro.
+- **Muchos `print` de depuración.** Cada paso de Dijkstra y de Fleury imprime listas completas, lo que ralentiza gráficas grandes.
+
+::: {.callout-tip}
+## Cómo endurecerlo sin tocar el algoritmo
+Cuando se desee corregirlo, bastaría validar al inicio de `dijkstra_algorithm` que `start != end` y que ambos vértices estén en la misma componente, y exigir conexidad en `is_eulerian`. Esto es solo una sugerencia: el código del sitio no se modificó.
+:::
+
+## Relación con el código
+
+- Falla por lista vacía: [`closest_from_temporal`, línea 195](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L195) y el bucle de [`dijkstra_algorithm`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L228).
+- `KeyError` en la reconstrucción: [`previous_node[latest]`, línea 303](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L303).
+- Solo paridad: [`is_eulerian`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L326-L363); recursión en [`trayectoria`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L462-L498).
+- Lista sin uso: [`eulerian_lines` declarada](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L100) y [dibujada](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L639-L640).
+- `break` en el clic izquierdo: [línea 541 de `main.py`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L541).

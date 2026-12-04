@@ -1,0 +1,63 @@
+name: Publicar sitio Quarto en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Permisos mínimos para desplegar en GitHub Pages con Actions
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una sola publicación a la vez; la más reciente cancela a las pendientes
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias de los diagramas
+        run: pip install -r requirements.txt
+
+      - name: Generar diagramas
+        run: python scripts/generar_diagramas.py
+
+      - name: Apuntar los enlaces al repositorio real
+        run: |
+          find . -type f \( -name "*.qmd" -o -name "_quarto.yml" \) -not -path "./.git/*" \
+            -exec sed -i "s#TU-USUARIO/proyecto-grafos#${GITHUB_REPOSITORY}#g" {} +
+
+      - name: Instalar Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Renderizar el sitio
+        run: quarto render
+
+      - name: Subir el sitio como artefacto de Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

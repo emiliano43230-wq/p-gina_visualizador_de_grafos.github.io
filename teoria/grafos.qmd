@@ -1,0 +1,76 @@
+---
+title: "Grafos y su representación"
+subtitle: "Definiciones, grado, conexidad y cómo las guarda el proyecto"
+description: "Conceptos básicos de teoría de gráficas y la representación elegida en backend.py."
+---
+
+## Definiciones básicas
+
+Una **gráfica no dirigida** es un par $G = (V, E)$: un conjunto finito de vértices $V$ y un conjunto de aristas $E$, donde cada arista es un par no ordenado $\{u, v\}$. El **grado** $d(v)$ es el número de aristas que inciden en $v$. La gráfica es **conexa** si entre cualesquiera dos vértices existe un camino.
+
+Un resultado básico es el **lema del apretón de manos**:
+
+$$\sum_{v \in V} d(v) = 2\,|E|$$
+
+Cada arista suma uno al grado de sus dos extremos. De aquí se sigue que el número de vértices de grado impar siempre es par, hecho que será clave en la página sobre [caminos eulerianos](euler.qmd).
+
+En el proyecto los vértices son enteros (1, 2, 3…) con coordenadas de pantalla y las aristas son pares `(u, v)`. Como la gráfica no es dirigida, `(1, 2)` y `(2, 1)` son la misma arista.
+
+## Tres formas de representarla
+
+- **Lista de aristas:** una lista de pares. Es la más simple y la que usa el proyecto.
+- **Matriz de adyacencia:** una matriz $V \times V$ con 1 en la posición $(i, j)$ si existe la arista.
+- **Lista de adyacencia:** para cada vértice, la lista de sus vecinos.
+
+![Una misma gráfica como dibujo, como lista de aristas (la del proyecto) y como matriz de adyacencia.](../img/grafo_representaciones.png){#fig-representaciones fig-alt="A la izquierda, una gráfica de cinco vértices con los vértices 3 y 4 de grado impar. A la derecha, su matriz de adyacencia simétrica de 5 por 5."}
+
+La lista de aristas encaja bien con la interfaz, porque cada clic agrega una arista al final. Su costo es que averiguar los vecinos de un vértice obliga a recorrer **todas** las aristas, como se ve en la tabla del final.
+
+## Pesos: distancia euclidiana
+
+Dijkstra necesita pesos. El proyecto usa la longitud del segmento dibujado, en píxeles:
+
+$$w(u, v) = \sqrt{(x_u - x_v)^2 + (y_u - y_v)^2}$$
+
+El resultado se redondea a dos decimales. Como una raíz cuadrada nunca es negativa, **todos los pesos son no negativos**, la condición que exige Dijkstra.
+
+```{.python filename="codigo/backend.py · add_edge y calculate_edges_weight (extractos)"}
+def add_edge(edge):
+    if edge in edges:
+        return
+    redge = (edge[1],edge[0]) # Checa si la misma arista no existe ya pero invertida
+    if redge in edges:
+        return
+    edges.append(edge)
+
+# dentro de calculate_edges_weight, por cada arista (v1, v2):
+distance = round(math.sqrt((vertices[v1][0]-vertices[v2][0])**2 + (vertices[v1][1]-vertices[v2][1])**2),2)
+```
+
+::: {.callout-tip}
+## Evitar aristas duplicadas
+`add_edge` descarta `(v, u)` si ya existe `(u, v)`. Sin esa revisión el grado de los vértices se contaría doble y fallaría la prueba de paridad del algoritmo euleriano.
+:::
+
+::: {.callout-warning}
+## Bucles
+`add_edge` no rechaza bucles: `add_edge((1, 1))` se acepta. La interfaz sí lo evita, porque `main.py` ignora el clic cuando el vértice clicado es el vértice actual.
+:::
+
+## Complejidades
+
+| Representación | Espacio | ¿Existe la arista $(u,v)$? | Vecinos de $v$ |
+|---|---|---|---|
+| Lista de aristas (la del proyecto) | $O(E)$ | $O(E)$ | $O(E)$ |
+| Matriz de adyacencia | $O(V^2)$ | $O(1)$ | $O(V)$ |
+| Lista de adyacencia | $O(V+E)$ | $O(d(u))$ | $O(d(v))$ |
+
+: Complejidades según la representación. En el proyecto, `add_edge`, `get_adyacent_edges`, `degree` y `calculate_edges_weight` cuestan $O(E)$, y `add_vertex` cuesta $O(1)$. {#tbl-grafos}
+
+## Relación con el código
+
+- Almacenamiento: [`vertices`, `edges` y `degrees`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L5-L10).
+- Alta de vértices y aristas: [`add_vertex`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L26-L38) y [`add_edge`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L40-L59).
+- Pesos euclidianos: [`calculate_edges_weight`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L61-L89).
+- Vecinos y grado: [`get_adyacent_edges`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L103-L123) y [`degree`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L391-L412).
+- Creación desde la interfaz: [clic izquierdo en `main.py`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L473-L576).

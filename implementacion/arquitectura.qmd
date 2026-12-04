@@ -1,0 +1,75 @@
+---
+title: "Arquitectura: main.py y backend.py"
+subtitle: "Cómo se reparten el trabajo la interfaz y los algoritmos"
+description: "Estado global, modos de la interfaz, detección de clics y flujo del bucle principal."
+---
+
+## Dos archivos, dos responsabilidades
+
+`backend.py` no sabe nada de Pygame: guarda la gráfica (`vertices`, `edges`, `degrees`) y expone funciones como `add_vertex`, `add_edge`, `dijkstra_algorithm` o `find_eulerian_path`. `main.py` se ocupa de todo lo visual y de las entradas del usuario, y llama al backend cuando hace falta. Esta separación permite probar los algoritmos sin abrir ninguna ventana, justo lo que hace `scripts/generar_diagramas.py`.
+
+Hay una consecuencia importante: la gráfica existe **dos veces**. `main.py` guarda en su propio diccionario `vertices` las posiciones para dibujar y detectar clics, mientras que el backend guarda las mismas posiciones para calcular pesos. Ambos se reinician juntos con `default_settings()` y `backend.default_settings()`.
+
+## Banderas de modo
+
+La interfaz no usa una variable de estado única, sino varias banderas booleanas:
+
+| Bandera | Cuando es verdadera |
+|---|---|
+| `drawing` | El usuario dibuja la gráfica |
+| `menu` | Se muestra el menú de opciones 1 y 2 |
+| `pesos` | Se esperan los dos vértices para Dijkstra |
+| `euleriano` | Se pidió el recorrido euleriano (teclas `1` o `T`) |
+| `no_euleriana` | La gráfica tiene más de 2 vértices impares |
+| `reiniciar` | Ya se mostró un resultado y se puede repetir |
+
+![Transiciones entre modos y teclas que las provocan.](../img/maquina_estados.png){#fig-estados fig-alt="Diagrama de estados: dibujo, menú, euleriano, no euleriana, pesos y reiniciar, con las teclas ENTER, 1, 2, R y T como transiciones."}
+
+::: {.callout-note}
+## Una máquina de estados implícita
+Las banderas no se excluyen entre sí por construcción: es el orden de los `if` y los `continue` del bucle lo que impide combinaciones raras. Al ampliar el programa conviene reemplazarlas por un único valor de estado.
+:::
+
+## Detección de clics
+
+Un vértice es un círculo de radio `RADIUS = 10`, pero el clic se acepta hasta el doble de esa distancia, lo que facilita apuntar. `inside_vertex` compara el cuadrado de la distancia, así que evita la raíz cuadrada:
+
+```{.python filename="codigo/main.py · inside_vertex (extracto)"}
+    for i in vertices:
+        circle_center = vertices[i]
+        c_x = circle_center[0]
+        c_y = circle_center[1]
+        if ((x-c_x)**2 + (y-c_y)**2)<=(RADIUS*2)**2:
+            return {"id":i,"coords":circle_center}
+    return None
+```
+
+![Marcador de posición: sustituir por una captura real del modo de ruta más corta.](../img/captura_dijkstra.png){#fig-captura-dijkstra fig-alt="Recuadro gris con la leyenda Captura pendiente."}
+
+## El bucle principal
+
+Cada cuadro hace tres cosas, en este orden:
+
+1. **Eventos:** se procesan teclado y ratón, y se cambian las banderas.
+2. **Cálculo:** al elegir una opción, se llama al backend y se guardan sus resultados. Para Dijkstra, las aristas de la ruta van a `route_lines`.
+3. **Dibujo:** se limpia la pantalla y se pintan instrucciones, vértices, aristas y rutas.
+
+::: {.callout-tip}
+## Consejo de implementación
+Pygame vuelve a dibujar todo en cada cuadro, así que lo que no está en una de las listas de dibujo desaparece en el siguiente. Cualquier elemento permanente debe guardarse en una lista como `drawn_lines` o `route_lines`.
+:::
+
+::: {.callout-warning}
+## La animación bloquea la ventana
+`dibujar_camino_euleriano` pinta una arista por segundo con `pygame.time.delay(1000)`. Durante ese tiempo no se procesan clics ni teclas. `pygame.event.pump()` evita que el sistema marque la ventana como colgada, pero no la hace interactiva.
+:::
+
+![Marcador de posición: sustituir por una captura real del recorrido euleriano.](../img/captura_euler.png){#fig-captura-euler fig-alt="Recuadro gris con la leyenda Captura pendiente."}
+
+## Relación con el código
+
+- Estado global y banderas: [`main.py`, líneas 93–135](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L93-L135).
+- Reinicio: [`default_settings`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L139-L184) y [`inside_vertex`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L187-L212).
+- Teclado: [`ENTER`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L263), [`T`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L289), [`1`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L354), [`2`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L378) y [`R`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L384).
+- Ratón: [clic derecho](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L448) y [clic izquierdo](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L473).
+- Dibujo de la escena: [`main.py`, desde la línea 580](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L580-L642).

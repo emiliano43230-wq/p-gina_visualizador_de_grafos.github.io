@@ -1,0 +1,66 @@
+---
+title: "Euler y Dijkstra con Pygame"
+subtitle: "Un proyecto de teoría de gráficas, explicado desde su propio código"
+description: "Documentación de un proyecto en Python que dibuja gráficas con Pygame y calcula rutas más cortas y recorridos eulerianos."
+---
+
+## ¿De qué trata el proyecto?
+
+Este sitio documenta una aplicación de escritorio escrita en Python. Con el ratón se dibuja una gráfica sobre una ventana de 800×600 píxeles y, al terminar, el programa resuelve dos problemas clásicos de la teoría de gráficas:
+
+1.  **Camino o circuito euleriano:** recorrer todas las aristas exactamente una vez, con un algoritmo de tipo Fleury.
+2.  **Ruta más corta** entre dos vértices, con el algoritmo de Dijkstra. El peso de cada arista es su longitud en píxeles.
+
+El código se divide en dos archivos con responsabilidades distintas: `main.py` contiene la interfaz con Pygame y `backend.py` contiene la gráfica y los algoritmos, sin ninguna dependencia gráfica. Cada página del sitio explica primero la **teoría** y después muestra cómo aparece en el **código real**.
+
+![Los dos archivos del proyecto y la información que intercambian.](img/arquitectura.png){#fig-arquitectura fig-alt="Diagrama de bloques: el usuario envía eventos a main.py, que dibuja en la ventana y llama a backend.py. El backend contiene el estado de la gráfica, Dijkstra y el algoritmo euleriano."}
+
+## Cómo se usa
+
+| Acción | Efecto |
+|----|----|
+| Clic izquierdo en un espacio vacío | Crea un vértice y lo une con el vértice actual |
+| Clic izquierdo sobre un vértice | Une el vértice actual con ese vértice |
+| Clic derecho sobre un vértice | Lo convierte en el vértice actual |
+| `ENTER` | Termina el dibujo (mínimo 2 vértices) y abre el menú |
+| `1` o `2` | Camino euleriano o ruta más corta |
+| `R` / `T` | Otra ruta / otro recorrido euleriano |
+| `ENTER` tras un resultado | Empieza una gráfica nueva |
+
+![Captura real de `main.py`: una gráfica de 15 vértices ya dibujada y el menú de opciones.](img/captura_dibujo.png){#fig-captura-dibujo fig-alt="Ventana Proyecto graficas con quince vértices rojos numerados unidos por aristas negras y, arriba, las instrucciones para presionar 1 o 2."}
+
+::: callout-note
+## Cómo se genera este sitio
+
+Todos los diagramas de gráficas salen de `scripts/generar_diagramas.py`, que usa tu `backend.py` sin modificarlo y valida los resultados antes de dibujarlos. Los recuadros que dicen «Captura pendiente» (en la página de arquitectura) son marcadores de posición, no capturas reales.
+:::
+
+## La estructura de datos central
+
+Toda la gráfica vive en tres estructuras globales de `backend.py`. Entenderlas basta para seguir el resto del sitio:
+
+``` {.python filename="codigo/backend.py · líneas 5–10"}
+# Diccionario de vértices: {id: (x, y)}
+vertices = {}
+# Lista de aristas: [(u, v), (u2, v2), ...]
+edges = []
+# Diccionario de grados de cada vértice: {id: grado}
+degrees = {}
+```
+
+## Mapa del sitio
+
+- **Teoría:** [grafos y representación](teoria/grafos.qmd), [algoritmo de Dijkstra](teoria/dijkstra.qmd) y [caminos y circuitos eulerianos](teoria/euler.qmd).
+- **Implementación:** [arquitectura de `main.py` y `backend.py`](implementacion/arquitectura.qmd) y [notas técnicas y errores conocidos](implementacion/limitaciones.qmd).
+
+::: callout-tip
+## Cómo leerlo
+
+Si vienes de la teoría, empieza por *Grafos y representación*. Si solo te interesa el código, ve directo a *Arquitectura*.
+:::
+
+## Relación con el código
+
+- Estado de la gráfica: [`backend.py`, líneas 5–10](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L5-L10).
+- Reinicio del estado: [`default_settings` en `backend.py`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L12-L24) y [`default_settings` en `main.py`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L139-L184).
+- Bucle principal de la interfaz: [`main.py`, líneas 252–642](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L252-L642).

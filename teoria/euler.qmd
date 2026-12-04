@@ -1,0 +1,71 @@
+---
+title: "Caminos y circuitos eulerianos"
+subtitle: "El teorema de Euler y el algoritmo de tipo Fleury del proyecto"
+description: "Cuándo una gráfica admite un recorrido que usa cada arista una sola vez y cómo lo construye backend.py."
+---
+
+## De Königsberg a la teoría de gráficas
+
+En 1736 Euler estudió si era posible cruzar los siete puentes de Königsberg exactamente una vez cada uno. Su respuesta negativa es considerada el origen de la teoría de gráficas. Hoy se formula así: un **camino euleriano** recorre cada arista exactamente una vez; si además termina donde empezó, es un **circuito euleriano**.
+
+## El teorema
+
+Sea $G$ una gráfica **conexa**.
+
+- $G$ tiene un **circuito** euleriano si y solo si **todos** sus vértices tienen grado par.
+- $G$ tiene un **camino** euleriano no cerrado si y solo si tiene **exactamente dos** vértices de grado impar. El camino empieza en uno de ellos y termina en el otro.
+- En cualquier otro caso no hay recorrido euleriano. Por el lema del apretón de manos, el número de vértices impares siempre es par (0, 2, 4…), así que el caso «no euleriano» significa cuatro o más.
+
+![Las tres posibilidades. Los vértices rosas son los de grado impar.](../img/euler_clasificacion.png){#fig-euler-clasificacion fig-alt="Tres gráficas: el corbatín con todos los grados pares, el sobre con dos vértices impares y K4 con cuatro vértices impares."}
+
+Los títulos de la figura son la respuesta real de `is_eulerian` sobre cada gráfica.
+
+## Cómo construir el recorrido: Fleury
+
+Fleury avanza arista por arista con una regla de prudencia: **no cruzar un puente de la gráfica restante, salvo que no haya otra opción**. Un puente es una arista cuya eliminación desconecta lo que queda por recorrer; cruzarlo dejaría aristas sin visitar al otro lado.
+
+El proyecto implementa la idea en `eulerian_circut`. Empieza en el primer vértice de la primera arista (circuito) o en un vértice impar (camino) y, en cada paso, prueba cada arista adyacente: si al quitarla la gráfica sigue conexa, o si es la única que sale del vértice actual, la recorre.
+
+```{.python filename="codigo/backend.py · eulerian_circut (extracto, sin print ni comentarios)"}
+            new_edges = copy.deepcopy(temporal_edges)
+            new_edges.remove(edge)
+            connected = is_connected(new_edges, temporal_vertices)
+            deg = degree(start_vertex, temporal_edges)
+            if connected or deg ==1 :
+                if deg == 1:
+                    temporal_vertices.pop(start_vertex)
+                temporal_edges.remove(edge)
+                deleted.append(edge)
+```
+
+![Los recorridos que devuelve el backend. Los números indican el orden; en verde el inicio y en rojo el final del camino.](../img/euler_recorridos.png){#fig-euler-recorridos fig-alt="A la izquierda un circuito euleriano numerado del 1 al 6 sobre el corbatín. A la derecha un camino euleriano numerado del 1 al 8 sobre el sobre, de 3 a 4."}
+
+::: {.callout-warning}
+## `is_eulerian` revisa solo la paridad
+La función cuenta grados pares e impares, pero no comprueba que la gráfica sea conexa. Dos triángulos separados pasan la prueba y el algoritmo devuelve una lista vacía. La interfaz no lo sufre, porque cada vértice nuevo se une al vértice actual. Los detalles están en las [notas técnicas](../implementacion/limitaciones.qmd).
+:::
+
+::: {.callout-tip}
+## Qué puedes comprobar
+Un recorrido válido usa todas las aristas una vez y cada arista empieza donde terminó la anterior. `scripts/generar_diagramas.py` verifica estas propiedades con `assert` antes de dibujar la figura.
+:::
+
+## Complejidades
+
+| Tarea | Complejidad |
+|---|---|
+| Comprobar la paridad de los grados (`is_eulerian`) | $O(V+E)$ |
+| Hierholzer, el algoritmo lineal clásico | $O(E)$ |
+| Fleury con conexidad en $O(E)$ | $O(E^2)$ |
+| **Este proyecto**, `eulerian_circut` (estimación) | $O(V\cdot E^2)$ |
+
+: Complejidades de los algoritmos eulerianos. En el proyecto cada paso copia la lista de aristas y ejecuta `is_connected`, que cuesta $O(V\cdot E)$ por usar listas de aristas. Se prueban a lo sumo dos aristas candidatas por paso, y hay $E$ pasos. {#tbl-euler}
+
+## Relación con el código
+
+- Clasificación 1, 2 o 0: [`is_eulerian`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L326-L363).
+- Conexidad: [`is_connected`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L414-L459) y su recorrido recursivo [`trayectoria`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L462-L498).
+- Grado dentro de la gráfica restante: [`degree`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L391-L412).
+- Algoritmo de tipo Fleury: [`eulerian_circut`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L521-L615), con la decisión «conexa o grado 1» en la [línea 593](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L593).
+- Función de conveniencia: [`find_eulerian_path`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/backend.py#L618-L636).
+- Animación en pantalla: [`dibujar_camino_euleriano`](https://github.com/TU-USUARIO/proyecto-grafos/blob/main/codigo/main.py#L214-L248).

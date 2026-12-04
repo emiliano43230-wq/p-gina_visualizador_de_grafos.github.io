@@ -1,0 +1,31 @@
+/* Estilos mínimos del sitio */
+
+/* Las figuras generadas tienen fondo blanco: se enmarcan para que
+   también se vean bien con el tema oscuro. */
+figure img,
+.quarto-figure img {
+  background: #ffffff;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  padding: 4px;
+}
+
+figcaption,
+.figure-caption {
+  font-size: 0.92rem;
+}
+
+/* Etiqueta de archivo sobre los bloques de código */
+div.sourceCode {
+  border-radius: 6px;
+}
+
+/* Tablas compactas */
+table {
+  font-size: 0.95rem;
+}
+
+/* Bloque final de cada página */
+h2#relación-con-el-código {
+  margin-top: 2.5rem;
+}

@@ -1,0 +1,60 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - teoria/*.qmd
+    - implementacion/*.qmd
+  resources:
+    - codigo/*.py
+
+website:
+  title: "Euler y Dijkstra con Pygame"
+  description: "Teoría, implementación y notas técnicas de un proyecto de grafos en Python."
+  # TU-USUARIO/proyecto-grafos se reemplaza automáticamente en GitHub Actions
+  # (ver .github/workflows/publish.yml). Para uso local, ver README.md.
+  repo-url: https://github.com/TU-USUARIO/proyecto-grafos
+  repo-branch: main
+  repo-actions: [source, issue]
+  search: true
+  navbar:
+    background: primary
+    left:
+      - text: "Inicio"
+        href: index.qmd
+      - text: "Teoría"
+        menu:
+          - text: "Grafos y representación"
+            href: teoria/grafos.qmd
+          - text: "Algoritmo de Dijkstra"
+            href: teoria/dijkstra.qmd
+          - text: "Caminos y circuitos eulerianos"
+            href: teoria/euler.qmd
+      - text: "Implementación"
+        menu:
+          - text: "Arquitectura (main.py y backend.py)"
+            href: implementacion/arquitectura.qmd
+          - text: "Notas técnicas y errores conocidos"
+            href: implementacion/limitaciones.qmd
+    right:
+      - icon: github
+        href: https://github.com/TU-USUARIO/proyecto-grafos
+        aria-label: "Repositorio en GitHub"
+  page-footer:
+    center: "Proyecto de gráficas · Sitio generado con Quarto"
+
+format:
+  html:
+    lang: es
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    toc: true
+    toc-title: "En esta página"
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap
+    fig-align: center
+    smooth-scroll: true
+    link-external-newwindow: true
